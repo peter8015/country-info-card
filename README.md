@@ -4,7 +4,13 @@ Look up facts about a country: flag, capital, population and region.
 Optional extra: compare two countries side by side.
 
 **Live app:** https://peter8015.github.io/country-info-card/
-**Report (PDF):** see `report.pdf` in this repo (also linked in the submission).
+**Report (Word doc, 1–2 pages):** see `report.docx` in this repo (also linked in the submission).
+
+## Screenshot
+
+Searching for France:
+
+![Country Info Card — searching for France](screenshot.png)
 
 ## How to use
 
@@ -42,7 +48,7 @@ Changing the data source — for example, moving to REST Countries v5
 (which needs an API key) or to a different country API — means changing
 only `fetchCountry()`; the search, compare and rendering code does not change.
 The full explanation, with an architecture diagram and a worked example,
-is in the short report (`report.pdf`).
+is in the short report (`report.docx`).
 
 ## Files
 
@@ -50,7 +56,8 @@ is in the short report (`report.pdf`).
 | --- | --- |
 | `index.html` | The whole app |
 | `countries.json` | Bundled fallback snapshot (250 countries, v3.1 shape) |
-| `report.pdf` | Short report: architecture diagram + Integrability (1–2 pages) |
+| `screenshot.png` | Screenshot of the app, searching for France |
+| `report.docx` | Short report: architecture diagram + Integrability (1–2 pages) |
 | `README.md` | This file |
 
 ## Tools / AI used
