@@ -1,10 +1,9 @@
 # Country Info Card
 
 Look up facts about a country: flag, capital, population and region.
-Optional extra: compare two countries side by side.
 
 **Live app:** https://peter8015.github.io/country-info-card/
-**Report (Word doc, 1–2 pages):** see `report.docx` in this repo (also linked in the submission).
+**Report:** see `report.docx` in this repo.
 
 ## Screenshot
 
@@ -15,11 +14,11 @@ Searching for France:
 ## How to use
 
 1. Type a country name (e.g. `France`, `Japan`, `Brazil`) and click **Search**,
-   or press Enter, or click one of the Try chips.
+   or press Enter.
 2. The card shows the flag, official name, capital, population, region,
    subregion and area.
 3. If the name is not found, the page says so instead of showing a blank card:
-   `Country not found: "…". Please check the spelling and try again.`
+   `Country not found: "…".
 4. **Compare two countries:** type two names and click **Compare** — a table
    compares flag, capital, population, region and area, and names the country
    with the larger population.
@@ -37,18 +36,11 @@ Searching for France:
   (`countries.json`, 250 countries, last v3.1 data). Population figures are
   from that last v3.1 release, not live figures — see the footer note on the page.
 
-## Architecture — Integrability
+## Architecture 
 
 All network access lives in **one function, `fetchCountry(name)`** in
 `index.html`. The search UI and the compare UI never call `fetch()` themselves;
 they only call `fetchCountry()` and get back the same normalized country shape.
-
-That is the quality attribute for this project: **integrability**.
-Changing the data source — for example, moving to REST Countries v5
-(which needs an API key) or to a different country API — means changing
-only `fetchCountry()`; the search, compare and rendering code does not change.
-The full explanation, with an architecture diagram and a worked example,
-is in the short report (`report.docx`).
 
 ## Files
 
@@ -59,15 +51,6 @@ is in the short report (`report.docx`).
 | `screenshot.png` | Screenshot of the app, searching for France |
 | `report.docx` | Short report: architecture diagram + Integrability (1–2 pages) |
 | `README.md` | This file |
-
-## Tools / AI used
-
-- REST Countries API (v3.1, no key) and a compatible v3.1 mirror; flag images
-  from flagcdn.com (URLs supplied by the API).
-- Muse (Meta AI assistant) helped write the code, README and report;
-  I checked the API behaviour live on 2026-12-02, tested the search /
-  not-found / compare flows, and can explain the code.
-- GitHub Pages for free hosting.
 
 ## Run locally
 
