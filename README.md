@@ -28,7 +28,7 @@ Optional extra: compare two countries side by side.
   `{"success": false, "…version has been deprecated…"}` instead of country
   data. The app therefore keeps working by falling back, inside the single
   API function, to a compatible v3.1 mirror and then to a bundled snapshot
-  (`countries.json`, 20 countries, last v3.1 data). Population figures are
+  (`countries.json`, 250 countries, last v3.1 data). Population figures are
   from that last v3.1 release, not live figures — see the footer note on the page.
 
 ## Architecture — Integrability
@@ -49,7 +49,7 @@ is in the short report (`report.pdf`).
 | File | What it is |
 | --- | --- |
 | `index.html` | The whole app |
-| `countries.json` | Bundled fallback snapshot (20 countries, v3.1 shape) |
+| `countries.json` | Bundled fallback snapshot (250 countries, v3.1 shape) |
 | `report.pdf` | Short report: architecture diagram + Integrability (1–2 pages) |
 | `README.md` | This file |
 
