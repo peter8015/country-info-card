@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Country Info Card</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #f4f6f8; color: #1a1a1a; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .sub { color: #555; margin: 0 0 24px; }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .row { display: flex; gap: 8px; }
+  input { flex: 1; padding: 10px 12px; font-size: 16px; border: 1px solid #bbb; border-radius: 8px; }
+  button { padding: 10px 18px; font-size: 16px; border: 0; border-radius: 8px; background: #1a73e8; color: #fff; cursor: pointer; }
+  button:hover { background: #1557b0; }
+  button.secondary { background: #e8eaed; color: #1a1a1a; }
+  .chips { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { padding: 6px 12px; font-size: 14px; }
+  #status { margin-top: 12px; color: #555; min-height: 20px; }
+  #status.error { color: #b3261e; font-weight: 600; }
+  .result { display: none; }
+  .result.show { display: block; }
+  .result img { width: 100%; max-width: 320px; border: 1px solid #ddd; border-radius: 6px; }
+  .result h2 { margin: 12px 0 4px; }
+  .result .official { color: #555; margin: 0 0 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; }
+  th { width: 140px; color: #555; font-weight: 600; }
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .compare-grid input { width: 100%; }
+  @media (max-width: 560px) { .compare-grid { grid-template-columns: 1fr; } }
+  footer { color: #666; font-size: 13px; line-height: 1.5; }
+  footer code { background: #eee; padding: 1px 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🌍 Country Info Card</h1>
+  <p class="sub">Look up a country: its flag, capital, population and region.</p>
+
+  <!-- Search -->
+  <section class="card">
+    <label for="searchInput">Search a country by name</label>
+    <div class="row">
+      <input id="searchInput" type="text" placeholder="e.g. France, Japan, Brazil" autocomplete="off">
+      <button id="searchBtn">Search</button>
+    </div>
+    <div class="chips">
+      <span style="align-self:center;color:#555;">Try:</span>
+      <button class="secondary" data-country="France">France</button>
+      <button class="secondary" data-country="Japan">Japan</button>
+      <button class="secondary" data-country="Brazil">Brazil</button>
+      <button class="secondary" data-country="Canada">Canada</button>
+    </div>
+    <p id="status" aria-live="polite"></p>
+
+    <div id="result" class="result">
+      <img id="flag" alt="Country flag">
+      <h2 id="countryName"></h2>
+      <p id="officialName" class="official"></p>
+      <table>
+        <tr><th>Capital</th><td id="capital"></td></tr>
+        <tr><th>Population</th><td id="population"></td></tr>
+        <tr><th>Region</th><td id="region"></td></tr>
+        <tr><th>Subregion</th><td id="subregion"></td></tr>
+        <tr><th>Area</th><td id="area"></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- Compare two countries (optional extra) -->
+  <section class="card">
+    <h2 style="margin-top:0;">Compare two countries</h2>
+    <div class="compare-grid">
+      <div>
+        <label for="compareA">Country A</label>
+        <input id="compareA" type="text" placeholder="e.g. France">
+      </div>
+      <div>
+        <label for="compareB">Country B</label>
+        <input id="compareB" type="text" placeholder="e.g. Japan">
+      </div>
+    </div>
+    <p><button id="compareBtn">Compare</button></p>
+    <p id="compareStatus" aria-live="polite"></p>
+    <div id="compareResult"></div>
+  </section>
+
+  <footer>
+    Data: REST Countries API (<code>restcountries.com/v3.1</code>, no key).
+    Note: the official v3.1 endpoint was retired in Oct 2026 and now returns a
+    deprecation message, so the app falls back to a compatible v3.1 mirror and
+    then to a bundled snapshot (<code>countries.json</code>, last v3.1 data).
+    Population figures are therefore from the last v3.1 release, not live.
+    All network access lives in one function, <code>fetchCountry(name)</code>,
+    in the script below — see README / report for why.
+  </footer>
+</main>
+
+<script>
+/*
+ * Integrability: fetchCountry() is the ONLY function that talks to the API.
+ * The UI (search, compare, rendering) never calls fetch() itself.
+ * To change the data source — e.g. to REST Countries v5 with a key, or a
+ * different country API — only this one function needs to change.
+ * It always returns the same shape, or throws an Error("not found").
+ */
+const API_BASES = [
+  "https://restcountries.com/v3.1",                       // official, as in the brief
+  "https://pw-d20261017a29.plainwork-apps.workers.dev/v3.1" // compatible v3.1 mirror, no key
+];
+const FIELDS = "name,capital,population,region,subregion,flags,area";
+
+async function fetchCountry(name) {
+  const query = name.trim();
+  if (!query) throw new Error("Please type a country name.");
+
+  // 1) Try each live API base in turn.
+  for (const base of API_BASES) {
+    try {
+      const res = await fetch(`${base}/name/${encodeURIComponent(query)}?fields=${FIELDS}`);
+      if (res.status === 404) throw new Error("not found");
+      if (!res.ok) continue; // try the next source
+      const data = await res.json();
+      // The retired official endpoint answers HTTP 200 with
+      // {"success": false, ...} instead of an array — treat that as unusable.
+      if (!Array.isArray(data)) continue;
+      return pickBest(data, query);
+    } catch (e) {
+      if (e.message === "not found") throw e;
+      // Network / CORS / deprecation error: try the next source.
+    }
+  }
+
+  // 2) Last resort: bundled snapshot (countries.json, same v3.1 shape).
+  try {
+    const res = await fetch("countries.json");
+    const all = await res.json();
+    const match = all.filter(c =>
+      (c.name.common || "").toLowerCase() === query.toLowerCase() ||
+      (c.name.common || "").toLowerCase().includes(query.toLowerCase()) ||
+      (c.name.official || "").toLowerCase().includes(query.toLowerCase())
+    );
+    if (match.length) return pickBest(match, query);
+  } catch (e) { /* snapshot failed too — fall through to not-found */ }
+
+  throw new Error("not found");
+}
+
+// Prefer an exact name match; otherwise take the first result.
+function pickBest(list, query) {
+  const q = query.trim().toLowerCase();
+  return list.find(c => (c.name.common || "").toLowerCase() === q) || list[0];
+}
+
+function formatCountry(c) {
+  return {
+    name: c.name.common,
+    official: c.name.official,
+    flag: c.flags.png,
+    flagAlt: c.flags.alt || ("Flag of " + c.name.common),
+    capital: (c.capital || ["—"]).join(", "),
+    population: Number(c.population).toLocaleString("en-US"),
+    populationRaw: c.population,
+    region: c.region || "—",
+    subregion: c.subregion || "—",
+    area: c.area ? Number(c.area).toLocaleString("en-US") + " km²" : "—",
+    areaRaw: c.area || 0
+  };
+}
+
+// ---- Search UI (calls fetchCountry, never fetch directly) ----
+const statusEl = document.getElementById("status");
+const resultEl = document.getElementById("result");
+
+async function doSearch(name) {
+  resultEl.classList.remove("show");
+  statusEl.className = "";
+  statusEl.textContent = "Searching…";
+  try {
+    const c = formatCountry(await fetchCountry(name));
+    document.getElementById("flag").src = c.flag;
+    document.getElementById("flag").alt = c.flagAlt;
+    document.getElementById("countryName").textContent = c.name;
+    document.getElementById("officialName").textContent = c.official;
+    document.getElementById("capital").textContent = c.capital;
+    document.getElementById("population").textContent = c.population;
+    document.getElementById("region").textContent = c.region;
+    document.getElementById("subregion").textContent = c.subregion;
+    document.getElementById("area").textContent = c.area;
+    statusEl.textContent = "";
+    resultEl.classList.add("show");
+  } catch (e) {
+    statusEl.className = "error";
+    statusEl.textContent = `Country not found: “${name.trim()}”. Please check the spelling and try again.`;
+  }
+}
+
+document.getElementById("searchBtn").addEventListener("click", () =>
+  doSearch(document.getElementById("searchInput").value));
+document.getElementById("searchInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") doSearch(e.target.value);
+});
+document.querySelectorAll(".chips button").forEach(b =>
+  b.addEventListener("click", () => {
+    document.getElementById("searchInput").value = b.dataset.country;
+    doSearch(b.dataset.country);
+  }));
+
+// ---- Compare UI (reuses the same fetchCountry) ----
+document.getElementById("compareBtn").addEventListener("click", async () => {
+  const aName = document.getElementById("compareA").value;
+  const bName = document.getElementById("compareB").value;
+  const cs = document.getElementById("compareStatus");
+  const cr = document.getElementById("compareResult");
+  cr.innerHTML = "";
+  cs.textContent = "Comparing…";
+  try {
+    const [a, b] = await Promise.all([
+      fetchCountry(aName).then(formatCountry),
+      fetchCountry(bName).then(formatCountry)
+    ]);
+    cs.textContent = "";
+    const bigger = a.populationRaw >= b.populationRaw ? a.name : b.name;
+    cr.innerHTML = `
+      <table>
+        <tr><th></th><th>${a.name}</th><th>${b.name}</th></tr>
+        <tr><th>Flag</th><td><img src="${a.flag}" alt="${a.flagAlt}" style="width:96px"></td><td><img src="${b.flag}" alt="${b.flagAlt}" style="width:96px"></td></tr>
+        <tr><th>Capital</th><td>${a.capital}</td><td>${b.capital}</td></tr>
+        <tr><th>Population</th><td>${a.population}</td><td>${b.population}</td></tr>
+        <tr><th>Region</th><td>${a.region}</td><td>${b.region}</td></tr>
+        <tr><th>Area</th><td>${a.area}</td><td>${b.area}</td></tr>
+      </table>
+      <p><strong>${bigger}</strong> has the larger population.</p>`;
+  } catch (e) {
+    cs.textContent = "One of the two countries was not found. Please check both spellings and try again.";
+  }
+});
+</script>
+</body>
+</html>
